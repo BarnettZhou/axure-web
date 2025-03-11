@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./app:/app                    # 代码热更新挂载
+      - ./app/projects:/app/projects  # 原型文件持久化
+    environment:
+      FLASK_DEBUG: 1                  # 启用调试模式
+      FLASK_ENV: development
+    command: ["flask", "run", "--host=0.0.0.0"]
