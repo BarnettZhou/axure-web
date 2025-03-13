@@ -9,4 +9,21 @@ services:
     environment:
       FLASK_DEBUG: 1                  # 启用调试模式
       FLASK_ENV: development
+      DATABASE_URL: mysql+pymysql://root:1qaz2wsx@db/axure-web
     command: ["flask", "run", "--host=0.0.0.0"]
+    depends_on:
+      - db
+
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: 1qaz2wsx
+      MYSQL_DATABASE: axure-web
+    volumes:
+      - axure-web-data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+
+volumes:
+  axure-web-data:
