@@ -31,8 +31,12 @@
                     <td>{{ project.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                     <td>{{ project.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
                     <td>
-                        <a href="/projects/{{ project.object_id }}" 
+                        <a href="/projects/{{ project.object_id }}" target="_blank"
                            class="btn btn-primary btn-sm">查看原型</a>
+                        <button class="btn btn-sm btn-warning" 
+                            onclick="showUpdateModal('{{ project.objectid }}', '{{ project.name }}')">
+                            更新原型
+                        </button>
                     </td>
                 </tr>
                 {% endfor %}
@@ -68,29 +72,88 @@
         </div>
     </div>
 
+    <!-- 更新模态框 -->
+    <div class="modal fade" id="updateModal" tabindex="-1">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">更新原型文件</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="updateForm" enctype="multipart/form-data">
+              <div class="modal-body">
+                <input type="hidden" id="updateObjectId" name="object_id">
+                <div class="mb-3">
+                  <label class="form-label">项目名称</label>
+                  <input type="text" class="form-control" id="updateProjectName" readonly>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">新原型文件(ZIP)</label>
+                  <input type="file" class="form-control" name="project_file" accept=".zip" required>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="submit" class="btn btn-primary">确认更新</button>
+              </div>
+            </form>
+          </div>
+        </div>
+    </div>
+
     <script>
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const formData = new FormData(e.target);
-          
-          try {
-            const response = await fetch('/upload', {
-              method: 'POST',
-              body: formData
-            });
+            e.preventDefault();
+            const formData = new FormData(e.target);
             
-            const result = await response.json();
-            if (response.ok) {
-              alert('上传成功！');
-              window.location.reload();
-            } else {
-              throw new Error(result.error || '上传失败');
+            try {
+                const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData
+                });
+                
+                const result = await response.json();
+                if (response.ok) {
+                alert('上传成功！');
+                window.location.reload();
+                } else {
+                throw new Error(result.error || '上传失败');
+                }
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                $('#uploadModal').modal('hide');
             }
-          } catch (error) {
-            alert(error.message);
-          } finally {
-            $('#uploadModal').modal('hide');
-          }
+        });
+
+        function showUpdateModal(objectId, projectName) {
+            $('#updateObjectId').val(objectId);
+            $('#updateProjectName').val(projectName);
+            $('#updateModal').modal('show');
+        }
+
+        document.getElementById('updateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            
+            try {
+                const response = await fetch('/update', {
+                method: 'POST',
+                body: formData
+                });
+                
+                const result = await response.json();
+                if (response.ok) {
+                alert('更新成功！');
+                window.location.reload();
+                } else {
+                throw new Error(result.error || '更新失败');
+                }
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                $('#updateModal').modal('hide');
+            }
         });
     </script>
 </body>

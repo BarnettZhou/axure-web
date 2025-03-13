@@ -119,18 +119,63 @@ def upload_project():
             shutil.rmtree(extract_path)
             
         return jsonify({'error': str(e)}), 500
+    
+@app.route('/update', methods=['POST'])
+def update_project():
+    try:
+        # 验证请求数据
+        if 'project_file' not in request.files:
+            return jsonify({'error': '未选择文件'}), 400
+            
+        file = request.files['project_file']
+        object_id = request.form.get('object_id')
+        project_dir = os.path.join(PROJECTS_DIR, object_id)
 
-# @app.route('/projects/<string:object_id>/<path:filename>')
-# def project_files(object_id, filename):
-#     """处理项目资源文件"""
-#     # 添加路径安全验证
-#     if '../' in filename or not os.path.exists(os.path.join(projects_dir, object_id, filename)):
-#         return "Invalid file path", 404
+        # 校验object_id有效性（查看是否存在有效目录）
+        if not object_id or not os.path.exists(project_dir):
+            return jsonify({'error': '无效的项目ID'}), 400
         
-#     return send_from_directory(
-#         os.path.join(projects_dir, object_id), 
-#         filename
-#     )
+        # 校验object_id有效性（查看是否存在有效记录）
+        project = Project.query.filter_by(objectid=object_id).first()
+        if not project or not os.path.exists(project_dir):
+            return jsonify({'error': '无效的项目ID'}), 400
+            
+        # 保存临时文件
+        temp_path = os.path.join(UPLOAD_TEMP, f"update_{object_id}.zip")
+        file.save(temp_path)
+
+        # 清空原有文件
+        shutil.rmtree(project_dir)
+        os.makedirs(project_dir, exist_ok=True)
+
+        # 解压新文件
+        with zipfile.ZipFile(temp_path, 'r') as zip_ref:
+            zip_ref.extractall(project_dir)
+
+        # 验证解压结果
+        if not os.path.exists(os.path.join(project_dir, 'index.html')):
+            raise ValueError('压缩包内必须包含index.html')
+
+        # 更新数据库
+        project.updated_at = datetime.now()
+        db.session.commit()
+
+        # 清理临时文件
+        os.remove(temp_path)
+
+        return jsonify({
+            'success': True,
+            'objectid': object_id
+        })
+        
+    except Exception as e:
+        # 错误处理
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        if os.path.exists(project_dir) and not os.listdir(project_dir):
+            os.rmdir(project_dir)
+            
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0')
