@@ -204,5 +204,37 @@ def update_project():
             
         return jsonify({'error': str(e)}), 500
 
+# 重命名项目
+@app.route('/rename', methods=['POST'])
+def rename_project():
+    try:
+        data = request.form
+        object_id = data.get('project_id')
+        name = data.get('name').strip()
+
+        # 验证参数
+        if not object_id:
+            return jsonify({'error': '缺少项目ID'}), 400
+            
+        if not name:
+            return jsonify({'error': '项目名称不能为空'}), 400
+
+        # 数据库操作
+        project = Project.query.filter_by(object_id=object_id).first()
+        if not project:
+            return jsonify({'error': '项目不存在'}), 404
+
+        project.name = name
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'objectid': object_id,
+            'name': name
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0')
