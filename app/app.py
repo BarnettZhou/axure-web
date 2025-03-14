@@ -28,6 +28,18 @@ class Project(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now)
     updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
 
+# 查找最深层包含index.html的目录
+def find_deepest_index(root_dir):
+    """递归查找最深层包含index.html的目录"""
+    index_path = None
+    for current_dir, dirs, files in os.walk(root_dir):
+        if 'index.html' in files:
+            candidate = os.path.join(current_dir, 'index.html')
+            # 保留最深层的路径
+            if not index_path or candidate.count(os.sep) > index_path.count(os.sep):
+                index_path = candidate
+    return os.path.dirname(index_path) if index_path else None
+
 # 初始化数据库
 with app.app_context():
     db.create_all()
@@ -136,25 +148,39 @@ def update_project():
             return jsonify({'error': '无效的项目ID'}), 400
         
         # 校验object_id有效性（查看是否存在有效记录）
-        project = Project.query.filter_by(objectid=object_id).first()
+        project = Project.query.filter_by(object_id=object_id).first()
         if not project or not os.path.exists(project_dir):
             return jsonify({'error': '无效的项目ID'}), 400
-            
+
         # 保存临时文件
-        temp_path = os.path.join(UPLOAD_TEMP, f"update_{object_id}.zip")
+        temp_path = os.path.join(UPLOAD_TEMP, f"{object_id}.zip")
         file.save(temp_path)
 
-        # 清空原有文件
+        # 解压到临时目录
+        temp_extract = os.path.join(UPLOAD_TEMP, f"extract_{object_id}")
+        with zipfile.ZipFile(temp_path, 'r') as zip_ref:
+            zip_ref.extractall(temp_extract)
+
+        # 查找有效目录结构
+        source_dir = find_deepest_index(temp_extract)
+        if not source_dir:
+            raise ValueError("压缩包内未找到index.html")
+        
+        # 清空原项目目录
         shutil.rmtree(project_dir)
         os.makedirs(project_dir, exist_ok=True)
 
-        # 解压新文件
-        with zipfile.ZipFile(temp_path, 'r') as zip_ref:
-            zip_ref.extractall(project_dir)
-
-        # 验证解压结果
+        # 移动文件到目标目录
+        for item in os.listdir(source_dir):
+            src = os.path.join(source_dir, item)
+            dst = os.path.join(project_dir, item)
+            if os.path.isdir(src):
+                shutil.copytree(src, dst, symlinks=True)
+            else:
+                shutil.copy2(src, dst)
+        # 最终验证
         if not os.path.exists(os.path.join(project_dir, 'index.html')):
-            raise ValueError('压缩包内必须包含index.html')
+            raise ValueError("文件结构调整失败")
 
         # 更新数据库
         project.updated_at = datetime.now()
@@ -162,6 +188,7 @@ def update_project():
 
         # 清理临时文件
         os.remove(temp_path)
+        shutil.rmtree(temp_extract)
 
         return jsonify({
             'success': True,
