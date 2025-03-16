@@ -9,7 +9,7 @@ def project_index(object_id):
     """处理项目首页"""
     return send_from_directory(
         os.path.join(current_app.config['PROJECTS_DIR'], object_id), 
-        'index.html'
+        'start.html'
     )
 
 # 项目资源文件
