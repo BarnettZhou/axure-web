@@ -1,34 +1,42 @@
-from flask import Flask, send_from_directory, render_template, request, jsonify
-from flask_sqlalchemy import SQLAlchemy
-from datetime import datetime
-import os
-import shutil
-import zipfile
-import uuid
-from datetime import datetime
+from flask import render_template, request
 from app import create_app
 from .models import Project
+from sqlalchemy import or_
 
 app = create_app()
-
-# app = Flask(__name__)
-# projects_dir = os.path.join(os.path.dirname(__file__), 'projects')
-# app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
-# app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-# db = SQLAlchemy(app)
-
-# # 上传文件临时目录及项目目录处理
-# UPLOAD_TEMP = os.path.join(os.path.dirname(__file__), 'temp')
-# PROJECTS_DIR = os.path.join(os.path.dirname(__file__), 'projects')
-# os.makedirs(UPLOAD_TEMP, exist_ok=True)
-# os.makedirs(PROJECTS_DIR, exist_ok=True)
 
 # 网站首页
 @app.route('/')
 def web_index():
     """网站首页"""
-    projects = Project.query.all()
-    return render_template('index.html', projects=projects)
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 10, type=int)
+    search = request.args.get('search', '').strip()
+
+    query = Project.query.order_by(Project.updated_at.desc())
+
+    if search:
+        search_filter = or_(
+            Project.name.ilike(f'%{search}%'),
+            Project.object_id.ilike(f'%{search}%')
+        )
+        query = query.filter(search_filter)
+
+    try:
+        pagination = query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+    except Exception as e:
+        app.logger.error(f"分页错误: {str(e)}")
+        pagination = Project.query.paginate(page=1, per_page=per_page)
+
+    return render_template('index.html', 
+                        projects=pagination.items,
+                        pagination=pagination,
+                        search=search,
+                        per_page=per_page)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0')
