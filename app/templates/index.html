@@ -156,7 +156,7 @@
             const formData = new FormData(e.target);
             
             try {
-                const response = await fetch('/upload', {
+                const response = await fetch('/management/upload', {
                     method: 'POST',
                     body: formData
                 });
@@ -191,7 +191,7 @@
             const formData = new FormData(e.target);
             
             try {
-                const response = await fetch('/update', {
+                const response = await fetch('/management/update', {
                     method: 'POST',
                     body: formData
                 });
@@ -231,7 +231,7 @@
                 modal.find('.loading-overlay').show();
                 modal.find('#submitBtn').prop('disabled', true);
                 
-                const response = await fetch('/rename', {
+                const response = await fetch('/management/rename', {
                     method: 'POST',
                     body: formData
                 });
