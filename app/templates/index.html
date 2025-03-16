@@ -16,8 +16,8 @@
         <table class="table table-striped">
             <thead>
                 <tr>
-                    <th>原型ID</th>
                     <th>原型名称</th>
+                    <th>原型ID</th>
                     <th>创建时间</th>
                     <th>更新时间</th>
                     <th>操作</th>
@@ -26,8 +26,8 @@
             <tbody>
                 {% for project in projects %}
                 <tr>
-                    <td>{{ project.object_id }}</td>
                     <td>{{ project.name }}</td>
+                    <td>{{ project.object_id }}</td>
                     <td>{{ project.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                     <td>{{ project.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
                     <td>
@@ -51,28 +51,39 @@
     <!-- 上传模态框 -->
     <div class="modal fade" id="uploadModal" tabindex="-1">
         <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-            <h5 class="modal-title">新增原型项目</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="uploadForm" enctype="multipart/form-data">
-            <div class="modal-body">
-                <div class="mb-3">
-                <label class="form-label">项目名称</label>
-                <input type="text" class="form-control" name="project_name" required>
+            <div class="modal-content">
+                <!-- 加载状态覆盖层 -->
+                <div id="loadingOverlay-upload" class="modal-overlay" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">原型上传中...</span>
+                    </div>
                 </div>
-                <div class="mb-3">
-                <label class="form-label">原型文件(导出并打包为ZIP后上传)</label>
-                <input type="file" class="form-control" name="project_file" accept=".zip" required>
+
+                <div class="modal-header">
+                    <h5 class="modal-title">新增原型项目</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">项目名称</label>
+                            <input type="text" class="form-control" name="project_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">原型文件(导出并打包为ZIP后上传)</label>
+                            <input type="file" class="form-control" name="project_file" accept=".zip" required>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <span class="submit-text">确认上传</span>
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
+                        </button>
+                    </div>
+                </form>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                <button type="submit" class="btn btn-primary">确认上传</button>
-            </div>
-            </form>
-        </div>
         </div>
     </div>
 
@@ -81,25 +92,35 @@
         <div class="modal-dialog">
           <div class="modal-content">
             <div class="modal-header">
-              <h5 class="modal-title">更新原型文件</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title">更新原型文件</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="updateForm" enctype="multipart/form-data">
-              <div class="modal-body">
-                <input type="hidden" id="updateObjectId" name="object_id">
-                <div class="mb-3">
-                  <label class="form-label">项目名称</label>
-                  <input type="text" class="form-control" id="updateProjectName" readonly>
+                <div class="modal-body">
+                    <!-- 加载状态覆盖层 -->
+                    <div id="loadingOverlay-update" class="modal-overlay" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">原型更新中...</span>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="updateObjectId" name="object_id">
+                    <div class="mb-3">
+                        <label class="form-label">项目名称</label>
+                        <input type="text" class="form-control" id="updateProjectName" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">新原型文件(导出并打包为ZIP后上传)</label>
+                        <input type="file" class="form-control" name="project_file" accept=".zip" required>
+                    </div>
                 </div>
-                <div class="mb-3">
-                  <label class="form-label">新原型文件(导出并打包为ZIP后上传)</label>
-                  <input type="file" class="form-control" name="project_file" accept=".zip" required>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        <span class="submit-text">确认更新</span>
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
+                    </button>
                 </div>
-              </div>
-              <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                <button type="submit" class="btn btn-primary">确认更新</button>
-              </div>
             </form>
           </div>
         </div>
@@ -114,32 +135,29 @@
                     <h5 class="modal-title">项目重命名</h5>
                 </div>
                 <div class="modal-body">
-                    <!-- 加载动画 -->
-                    <div class="loading-overlay" style="display: none;">
-                    <div class="spinner-border text-primary"></div>
-                    <p>正在保存修改...</p>
+                    <!-- 加载状态覆盖层 -->
+                    <div id="loadingOverlay-rename" class="modal-overlay" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">更新中...</span>
+                        </div>
                     </div>
-                    
-                    <!-- 错误提示 -->
-                    <div class="alert alert-danger" style="display: none;"></div>
-                    
-                    <!-- 表单内容 -->
-                    <div class="form-group">
-                    <label>项目名称</label>
-                    <input type="text" 
-                            class="form-control" 
-                            name="name"
-                            required
-                            autocomplete="off"
-                            id="renameName">
+
                     <input type="hidden" id="renameObjectId" name="project_id">
+                    <div class="mb-3">
+                        <label>项目名称</label>
+                        <input type="text" 
+                                class="form-control" 
+                                name="name"
+                                required
+                                autocomplete="off"
+                                id="renameName">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" 
-                            class="btn btn-primary"
-                            id="submitBtn">
-                    确认修改
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        <span class="submit-text">确认修改</span>
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
                     </button>
                 </div>
                 </form>
@@ -147,31 +165,60 @@
         </div>
     </div>
 
+    <style>
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        </style>
+
     <script>
         /**
-         * 显示上传模态框
+         * 新增项目操作
          */
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const form = e.target;
             const formData = new FormData(e.target);
-            
+            const formElements = form.elements;
+            const modalElement = document.getElementById('uploadModal');
+            const loadingOverlay = document.getElementById('loadingOverlay-upload');
+            let hideHandler;
+
+            Array.from(formElements).forEach(element => element.disabled = true);
+            loadingOverlay.style.display = 'flex';
+            hideHandler = (event) => event.preventDefault();
+            modalElement.addEventListener('hide.bs.modal', hideHandler);
+
             try {
                 const response = await fetch('/management/upload', {
                     method: 'POST',
                     body: formData
                 });
-                
+
                 const result = await response.json();
-                if (response.ok) {
-                    alert('上传成功！');
-                    window.location.reload();
-                } else {
+
+                if (!response.ok) {
                     throw new Error(result.error || '上传失败');
                 }
+
+                alert('上传成功！');
+                window.location.reload();
             } catch (error) {
                 alert(error.message);
+                Array.from(formElements).forEach(element => element.disabled = false);
+                loadingOverlay.style.display = 'none';
+                modalElement.removeEventListener('hide.bs.modal', hideHandler);
             } finally {
-                $('#uploadModal').modal('hide');
+                // do nothing
             }
         });
 
@@ -188,8 +235,18 @@
 
         document.getElementById('updateForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const form = e.target;
             const formData = new FormData(e.target);
-            
+            const formElements = form.elements;
+            const modalElement = document.getElementById('updateModal');
+            const loadingOverlay = document.getElementById('loadingOverlay-update');
+            let hideHandler;
+
+            Array.from(formElements).forEach(element => element.disabled = true);
+            loadingOverlay.style.display = 'flex';
+            hideHandler = (event) => event.preventDefault();
+            modalElement.addEventListener('hide.bs.modal', hideHandler);
+
             try {
                 const response = await fetch('/management/update', {
                     method: 'POST',
@@ -197,16 +254,20 @@
                 });
                 
                 const result = await response.json();
-                if (response.ok) {
-                alert('更新成功！');
-                    window.location.reload();
-                } else {
+
+                if (!response.ok) {
                     throw new Error(result.error || '更新失败');
                 }
+
+                alert('更新成功！');
+                window.location.reload();
             } catch (error) {
                 alert(error.message);
+                Array.from(formElements).forEach(element => element.disabled = false);
+                loadingOverlay.style.display = 'none';
+                modalElement.removeEventListener('hide.bs.modal', hideHandler);
             } finally {
-                $('#updateModal').modal('hide');
+                // do nothing
             }
         });
 
@@ -223,32 +284,39 @@
 
         document.getElementById('renameForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const form = e.target;
             const formData = new FormData(e.target);
-            const modal = $('#renameModal');
+            const formElements = form.elements;
+            const modalElement = document.getElementById('updateModal');
+            const loadingOverlay = document.getElementById('loadingOverlay-rename');
+            let hideHandler;
+
+            Array.from(formElements).forEach(element => element.disabled = true);
+            loadingOverlay.style.display = 'flex';
+            hideHandler = (event) => event.preventDefault();
+            modalElement.addEventListener('hide.bs.modal', hideHandler);
             
             try {
-                // 进入加载状态
-                modal.find('.loading-overlay').show();
-                modal.find('#submitBtn').prop('disabled', true);
-                
                 const response = await fetch('/management/rename', {
                     method: 'POST',
                     body: formData
                 });
-
+                
                 const result = await response.json();
-                if (response.ok) {
-                    alert('修改成功！');
-                    window.location.reload();
-                } else {
+
+                if (!response.ok) {
                     throw new Error(result.error || '修改失败');
                 }
+
+                alert('修改成功！');
+                window.location.reload();
             } catch (error) {
                 alert(error.message);
+                Array.from(formElements).forEach(element => element.disabled = false);
+                loadingOverlay.style.display = 'none';
+                modalElement.removeEventListener('hide.bs.modal', hideHandler);
             } finally {
-                modal.find('.loading-overlay').hide();
-                modal.find('#submitBtn').prop('disabled', false);
-                modal.modal('hide');
+                // do nothing
             }
         });
     </script>
