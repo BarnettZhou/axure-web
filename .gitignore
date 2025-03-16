@@ -1,3 +1,4 @@
 /app/projects/*
 /app/__pycache__/
 /app/temp/*
+/app/route/__pycache__/
