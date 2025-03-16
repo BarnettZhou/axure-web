@@ -2,3 +2,4 @@
 /app/__pycache__/
 /app/temp/*
 /app/routes/__pycache__/
+/app/utils/__pycache__/
