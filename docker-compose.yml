@@ -12,13 +12,19 @@ services:
       DATABASE_URL: mysql+pymysql://root:1qaz2wsx@db/axure-web
     command: ["flask", "run", "--host=0.0.0.0"]
     depends_on:
-      - db
+      db:
+        condition: service_healthy  # 严格依赖健康状态
 
   db:
     image: mysql:8.0
     environment:
       MYSQL_ROOT_PASSWORD: 1qaz2wsx
       MYSQL_DATABASE: axure-web
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u$${MYSQL_USER}", "-p$${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
     volumes:
       - axure-web-data:/var/lib/mysql
     ports:
