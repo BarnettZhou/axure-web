@@ -7,13 +7,13 @@ services:
       - ./app:/app                    # 代码热更新挂载
       - ./app/projects:/app/projects  # 原型文件持久化
     environment:
-      FLASK_DEBUG: 1                  # 启用调试模式
+      FLASK_DEBUG: 1                  # 启用调试模式，线上应关闭
       FLASK_ENV: development
       DATABASE_URL: mysql+pymysql://root:1qaz2wsx@db/axure-web
     command: ["flask", "run", "--host=0.0.0.0"]
     depends_on:
       db:
-        condition: service_healthy  # 严格依赖健康状态
+        condition: service_healthy    # 严格依赖健康状态
 
   db:
     image: mysql:8.0
@@ -21,12 +21,13 @@ services:
       MYSQL_ROOT_PASSWORD: 1qaz2wsx
       MYSQL_DATABASE: axure-web
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u$${MYSQL_USER}", "-p$${MYSQL_PASSWORD}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p1qaz2wsx"]
       interval: 5s
       timeout: 10s
       retries: 10
     volumes:
       - axure-web-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d # 初始化脚本挂载
     ports:
       - "3307:3306"
 
