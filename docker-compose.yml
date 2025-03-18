@@ -7,8 +7,8 @@ services:
       - ./app:/app                    # 代码热更新挂载
       - ./app/projects:/app/projects  # 原型文件持久化
     environment:
-      FLASK_DEBUG: 1                  # 启用调试模式，线上应关闭
-      FLASK_ENV: development
+      FLASK_DEBUG: 0
+      FLASK_ENV: production
       DATABASE_URL: mysql+pymysql://root:1qaz2wsx@db/axure-web
     command: ["flask", "run", "--host=0.0.0.0"]
     depends_on:
@@ -29,7 +29,7 @@ services:
       - axure-web-data:/var/lib/mysql
       - ./mysql/init:/docker-entrypoint-initdb.d # 初始化脚本挂载
     ports:
-      - "3307:3306"
+      - "3307:3306" # 本地端口映射，物理机避免使用3306端口
 
 volumes:
   axure-web-data:
